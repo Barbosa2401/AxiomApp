@@ -5,7 +5,7 @@ import { isCmsAdmin, readSelf, updateSelf } from '@/access/app'
 export const Customers: CollectionConfig = {
   slug: 'customers',
   labels: { singular: 'Colaborador', plural: 'Colaboradores' },
-  admin: { useAsTitle: 'email', defaultColumns: ['email', 'reportEmail', 'name', 'client', 'ticketPrefix'], group: 'Contas do app' },
+  admin: { useAsTitle: 'email', defaultColumns: ['email', 'whatsapp', 'name', 'client', 'ticketPrefix'], group: 'Contas do app' },
   auth: true,
   access: {
     read: readSelf('customers'),
@@ -39,9 +39,25 @@ export const Customers: CollectionConfig = {
     {
       name: 'reportEmail',
       type: 'email',
-      label: 'E-mail pessoal para relatórios',
+      label: 'E-mail pessoal (legado)',
       access: { update: ({ req }) => isCmsAdmin(req) },
-      admin: { description: 'Recebe os relatórios dos chamados. Se estiver vazio, será usado o e-mail de login.' },
+      admin: { hidden: true, description: 'Campo preservado apenas para compatibilidade; relatórios não são mais enviados por e-mail.' },
+    },
+    {
+      name: 'whatsapp',
+      type: 'text',
+      label: 'WhatsApp',
+      access: { update: ({ req }) => isCmsAdmin(req) },
+      hooks: {
+        beforeValidate: [
+          ({ value }) => {
+            if (typeof value !== 'string' || !value.trim()) return value
+            return `+${value.replace(/\D/g, '')}`
+          },
+        ],
+      },
+      validate: (value: unknown) => !value || (typeof value === 'string' && /^\+\d{10,15}$/.test(value)) || 'Informe o número com país e DDD.',
+      admin: { description: 'Número com país e DDD, por exemplo: +55 11 99999-9999.' },
     },
     {
       name: 'role',

@@ -60,3 +60,10 @@ export const reviewsRead: Access = ({ req }) => {
   if (coll(req) === 'customers') return { author: { equals: uid(req) } } as Where
   return false
 }
+
+/** Ticket reports: operational staff read all; customers only reports for tickets they opened. */
+export const ticketReportsRead: Access = ({ req }) => {
+  if (isCmsAdmin(req) || isAnalyst(req) || isChief(req)) return true
+  if (coll(req) !== 'customers') return false
+  return { customer: { equals: uid(req) } } as Where
+}

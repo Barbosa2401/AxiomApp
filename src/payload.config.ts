@@ -17,6 +17,7 @@ import { Analysts } from './collections/Analysts'
 import { Chiefs } from './collections/Chiefs'
 import { Customers } from './collections/Customers'
 import { PasswordResets } from './collections/PasswordResets'
+import { TicketReports } from './collections/TicketReports'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -40,7 +41,7 @@ export default buildFigmaConfig({
     fallbackLanguage: 'pt',
     supportedLanguages: { 'pt': adminLanguage },
   },
-  collections: [Admins, Media, Folders, Tags, Users, Clients, Tickets, Reviews, TimePunches, PresenceLogs, Analysts, Chiefs, Customers, PasswordResets],
+  collections: [Admins, Media, Folders, Tags, Users, Clients, Tickets, TicketReports, Reviews, TimePunches, PresenceLogs, Analysts, Chiefs, Customers, PasswordResets],
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

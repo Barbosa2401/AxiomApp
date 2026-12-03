@@ -45,6 +45,19 @@ export type PontoData = {
   recent: { type: string; time: string; date: string; status: string; note: string }[];
 };
 export type MonthlyStats = { total: number; monthLabel: string; byAnalyst: { name: string; count: number }[] };
+export type CustomerReport = {
+  id: string;
+  ticketCode: string;
+  title: string;
+  requester: string;
+  department: string;
+  priority: string;
+  description: string;
+  resolution: string;
+  analystName: string;
+  resolvedAt: string;
+  createdAt: string;
+};
 export type Client = {
   id: string;
   name: string;
@@ -830,13 +843,12 @@ function Relatorios() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
-  const [fallbackUrl, setFallbackUrl] = useState("");
   const field = { background: "#141720", border: "1px solid #252a3a", color: "#e2e8f0", fontFamily: "var(--font-sans)" };
 
   const company = CLIENTS.find((c) => c.id === cliente);
   const code = chamado.trim();
-  // Any status (open, in progress, waiting or resolved) is found by its number.
-  const ticket = code ? company?.tickets.find((t) => t.code.toUpperCase() === code.toUpperCase()) ?? null : null;
+  const matchingTicket = code ? company?.tickets.find((t) => t.code.toUpperCase() === code.toUpperCase()) ?? null : null;
+  const ticket = matchingTicket?.status === "resolvido" ? matchingTicket : null;
   const p = ticket ? PRIORITY[ticket.priority] : null;
   const st = ticket ? STATUS[ticket.status] : null;
 
@@ -845,7 +857,6 @@ function Relatorios() {
     setSending(true);
     setError("");
     setSent(false);
-    setFallbackUrl("");
     try {
       const res = await fetch("/app-relatorio", {
         method: "POST",
@@ -855,9 +866,14 @@ function Relatorios() {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(d.error ?? "Não foi possível enviar.");
-        if (typeof d.fallbackUrl === "string" && d.fallbackUrl.startsWith("mailto:")) setFallbackUrl(d.fallbackUrl);
+      } else {
+        setSent(true);
+        setObs("");
+        if (typeof d.warning === "string" && d.warning) setError(d.warning);
+        if (typeof d.whatsappUrl === "string" && d.whatsappUrl.startsWith("https://wa.me/")) {
+          window.location.assign(d.whatsappUrl);
+        }
       }
-      else { setSent(true); setObs(""); }
     } catch {
       setError("Falha de conexão. Tente novamente.");
     }
@@ -873,7 +889,7 @@ function Relatorios() {
       <div className="px-4 space-y-4 pb-8">
         <div>
           <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Cliente</label>
-          <select value={cliente} onChange={(e) => { setCliente(e.target.value); setSent(false); setError(""); setFallbackUrl(""); }}
+          <select value={cliente} onChange={(e) => { setCliente(e.target.value); setSent(false); setError(""); }}
             className="w-full text-sm px-3 py-3 rounded-xl outline-none"
             style={{ ...field, color: cliente ? "#e2e8f0" : "#475569" }}>
             <option value="">Selecionar cliente...</option>
@@ -882,7 +898,7 @@ function Relatorios() {
         </div>
         <div>
           <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Número do chamado</label>
-          <input value={chamado} onChange={(e) => { setChamado(e.target.value.toUpperCase()); setSent(false); setError(""); setFallbackUrl(""); }} placeholder="Ex.: A0000-0001"
+          <input value={chamado} onChange={(e) => { setChamado(e.target.value.toUpperCase()); setSent(false); setError(""); }} placeholder="Ex.: A0000-0001"
             autoCapitalize="characters" maxLength={20}
             className="w-full text-sm px-3 py-3 rounded-xl outline-none"
             style={{ ...field, fontFamily: "var(--font-mono)" }} />
@@ -890,7 +906,11 @@ function Relatorios() {
 
         {code && !ticket && (
           <p className="text-sm" style={{ color: "#94a3b8" }}>
-            {company ? "Nenhum chamado com esse número neste cliente." : "Selecione o cliente para buscar o chamado."}
+            {!company
+              ? "Selecione o cliente para buscar o chamado."
+              : matchingTicket
+                ? "O relatório só pode ser criado depois que o chamado for resolvido."
+                : "Nenhum chamado com esse número neste cliente."}
           </p>
         )}
 
@@ -933,22 +953,11 @@ function Relatorios() {
             </div>
 
             {error && <p className="text-sm" style={{ color: "#f87171" }} role="alert">{error}</p>}
-            {fallbackUrl && (
-              <div className="rounded-2xl p-4" style={{ background: "#3b82f615", border: "1px solid #3b82f640" }}>
-                <p className="text-xs mb-3" style={{ color: "#94a3b8" }}>
-                  O relatório já está preenchido. Confirme o envio no aplicativo de e-mail.
-                </p>
-                <a href={fallbackUrl} className="block w-full py-3 rounded-xl text-center text-sm text-white"
-                  style={{ background: "#2563eb", fontWeight: 700 }}>
-                  Abrir aplicativo de e-mail
-                </a>
-              </div>
-            )}
-            {sent && <p className="text-sm" style={{ color: "#4ade80" }} role="status">Relatório enviado por e-mail.</p>}
+            {sent && <p className="text-sm text-green-400" role="status">Relatório salvo na área do cliente.</p>}
 
-            <button onClick={enviar} disabled={sending || !obs.trim()} className="w-full py-4 rounded-2xl text-white text-base"
-              style={{ background: "linear-gradient(135deg,#3b82f6,#06b6d4)", fontWeight: 700, opacity: sending || !obs.trim() ? 0.5 : 1 }}>
-              {sending ? "Enviando..." : "Enviar por e-mail"}
+            <button onClick={enviar} disabled={sending || !obs.trim()}
+              className="w-full rounded-2xl bg-gradient-to-br from-green-500 to-green-600 py-4 text-base font-bold text-white disabled:opacity-50">
+              {sending ? "Salvando..." : "Salvar e abrir WhatsApp"}
             </button>
           </>
         )}
@@ -1736,21 +1745,91 @@ function TopBar({ name, role, onLogout }: { name: string; role: "analista" | "cl
   );
 }
 
-function ClientPortal({ client, userName, analysts, monthly }: { client: Client; userName: string; analysts: Analyst[]; monthly: MonthlyStats }) {
+function ClientReports({ reports }: { reports: CustomerReport[] }) {
+  return (
+    <div className="h-full overflow-y-auto bg-[#0d0f14] px-4 py-4">
+      <h1 className="text-xl font-bold text-white">Relatórios</h1>
+      <p className="mt-1 mb-4 text-xs text-slate-500">Relatórios dos seus chamados finalizados</p>
+      {reports.length === 0 ? (
+        <div className="rounded-2xl border border-[#1e2535] bg-[#141720] px-5 py-8 text-center">
+          <p className="text-sm font-medium text-white">Nenhum relatório recebido</p>
+          <p className="mt-2 text-xs text-slate-500">Quando um analista concluir o relatório de um chamado resolvido, ele aparecerá aqui.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {reports.map((report) => (
+            <article key={report.id} className="overflow-hidden rounded-2xl border border-[#1e2535] bg-[#141720]">
+              <div className="border-b border-[#1e2535] px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-xs text-cyan-400">{report.ticketCode}</span>
+                  <span className="rounded-full bg-green-500/10 px-2 py-1 text-xs text-green-400">Finalizado</span>
+                </div>
+                <p className="text-sm font-semibold text-white mt-1">{report.title}</p>
+              </div>
+              <div className="px-4 py-3 space-y-2">
+                {[
+                  ["Solicitante", report.requester || "—"],
+                  ["Departamento", report.department || "—"],
+                  ["Prioridade", PRIORITY[report.priority]?.label || report.priority],
+                  ["Analista", report.analystName],
+                  ["Resolvido em", report.resolvedAt],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-start justify-between gap-4">
+                    <span className="text-xs text-slate-500">{label}</span>
+                    <span className="text-xs text-right text-white">{value}</span>
+                  </div>
+                ))}
+              </div>
+              {report.description && (
+                <div className="border-t border-[#1e2535] px-4 py-3">
+                  <p className="mb-1 text-xs text-slate-500">Descrição do chamado</p>
+                  <p className="whitespace-pre-wrap text-sm text-slate-400">{report.description}</p>
+                </div>
+              )}
+              <div className="border-t border-[#1e2535] bg-green-500/[0.03] px-4 py-3">
+                <p className="mb-1 text-xs font-semibold text-green-400">O que foi feito</p>
+                <p className="whitespace-pre-wrap text-sm text-white">{report.resolution}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ClientPortal({ client, userName, analysts, monthly, reports }: { client: Client; userName: string; analysts: Analyst[]; monthly: MonthlyStats; reports: CustomerReport[] }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [tab, setTab] = useState<"chamados" | "relatorios">("chamados");
   return (
     <div className="flex flex-col mx-auto h-full relative" style={{ maxWidth: 430, background: "#0d0f14", overflow: "hidden" }}>
       <TopBar name={userName} role="cliente" onLogout={() => logout(router)} />
       <div className="flex-1 overflow-hidden">
-        <ClientDetail client={client} headerExtra={<MonthlyBadge stats={monthly} />} />
+        {tab === "chamados"
+          ? <ClientDetail client={client} headerExtra={<MonthlyBadge stats={monthly} />} />
+          : <ClientReports reports={reports} />}
       </div>
-      <div className="shrink-0 px-4 pt-3 pb-5" style={{ background: "#0d0f14", borderTop: "1px solid #1e2535" }}>
-        <button onClick={() => setCreating(true)} className="w-full py-4 rounded-2xl text-white text-base"
-          style={{ background: "linear-gradient(135deg,#06b6d4,#3b82f6)", fontWeight: 700 }}>
-          + Novo chamado
-        </button>
-      </div>
+      {tab === "chamados" && (
+        <div className="shrink-0 border-t border-[#1e2535] bg-[#0d0f14] px-4 pt-3 pb-3">
+          <button onClick={() => setCreating(true)}
+            className="w-full rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-500 py-4 text-base font-bold text-white">
+            + Novo chamado
+          </button>
+        </div>
+      )}
+      <nav className="grid shrink-0 grid-cols-2 border-t border-[#1e2535] bg-[#0d0f14] px-2 pt-2 pb-2">
+        {[
+          { id: "chamados" as const, label: "Chamados", icon: "⊡" },
+          { id: "relatorios" as const, label: "Relatórios", icon: "◎" },
+        ].map((item) => (
+          <button key={item.id} onClick={() => setTab(item.id)}
+            className={`flex flex-col items-center gap-1 rounded-xl py-1.5 ${tab === item.id ? "text-cyan-400" : "text-slate-600"}`}>
+            <span className="text-lg leading-none">{item.icon}</span>
+            <span className="text-[9px]">{item.label}</span>
+          </button>
+        ))}
+      </nav>
       <ReviewPrompt />
       {creating && <NewTicket analysts={analysts} onClose={() => setCreating(false)} />}
     </div>
@@ -1804,8 +1883,8 @@ function AnalystApp() {
 }
 
 export default function HelpDesk({
-  role, userName, userId = "", clients, analysts = [], monthly, reviews = null, ponto = null,
-}: { ponto?: PontoData | null; role: "analista" | "cliente"; userName: string; userId?: string; clients: Client[]; analysts?: Analyst[]; monthly: MonthlyStats; reviews?: ReviewsSummary | null }) {
+  role, userName, userId = "", clients, analysts = [], monthly, reviews = null, ponto = null, customerReports = [],
+}: { ponto?: PontoData | null; role: "analista" | "cliente"; userName: string; userId?: string; clients: Client[]; analysts?: Analyst[]; monthly: MonthlyStats; reviews?: ReviewsSummary | null; customerReports?: CustomerReport[] }) {
   return (
     <RoleContext.Provider value={role}>
       <ClientsContext.Provider value={clients}>
@@ -1814,7 +1893,7 @@ export default function HelpDesk({
       <PontoContext.Provider value={ponto}>
       <ReviewsContext.Provider value={reviews}>
         {role === "cliente" && clients[0] ? (
-          <ClientPortal client={clients[0]} userName={userName} analysts={analysts} monthly={monthly} />
+          <ClientPortal client={clients[0]} userName={userName} analysts={analysts} monthly={monthly} reports={customerReports} />
         ) : role === "cliente" ? (
           <p className="p-6 text-sm" style={{ color: "#94a3b8" }}>Nenhuma empresa vinculada à sua conta.</p>
         ) : (

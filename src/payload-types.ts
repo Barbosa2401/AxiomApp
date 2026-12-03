@@ -167,6 +167,7 @@ export interface Config {
     users: User;
     clients: Client;
     tickets: Ticket;
+    'ticket-reports': TicketReport;
     reviews: Review;
     'time-punches': TimePunch;
     'presence-logs': PresenceLog;
@@ -189,6 +190,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     clients: ClientsSelect<false> | ClientsSelect<true>;
     tickets: TicketsSelect<false> | TicketsSelect<true>;
+    'ticket-reports': TicketReportsSelect<false> | TicketReportsSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'time-punches': TimePunchesSelect<false> | TimePunchesSelect<true>;
     'presence-logs': PresenceLogsSelect<false> | PresenceLogsSelect<true>;
@@ -625,9 +627,13 @@ export interface Customer {
   id: string;
   name?: string | null;
   /**
-   * Recebe os relatórios dos chamados. Se estiver vazio, será usado o e-mail de login.
+   * Campo preservado apenas para compatibilidade; relatórios não são mais enviados por e-mail.
    */
   reportEmail?: string | null;
+  /**
+   * Número com país e DDD, por exemplo: +55 11 99999-9999.
+   */
+  whatsapp?: string | null;
   role?: 'cliente' | null;
   client: string | Client;
   /**
@@ -1026,6 +1032,70 @@ export interface Ticket {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-reports".
+ */
+export interface TicketReport {
+  id: string;
+  ticket: string | Ticket;
+  ticketCode: string;
+  customer: string | Customer;
+  client: string | Client;
+  analyst: string | Analyst;
+  analystName: string;
+  title: string;
+  requester?: string | null;
+  department?: string | null;
+  priority: string;
+  description?: string | null;
+  resolution: string;
+  resolvedAt: string;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: string | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: string | User;
+      } | null)
+    | ({
+        relationTo: 'analysts';
+        value: string | Analyst;
+      } | null)
+    | ({
+        relationTo: 'chiefs';
+        value: string | Chief;
+      } | null)
+    | ({
+        relationTo: 'customers';
+        value: string | Customer;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: string | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: string | User;
+      } | null)
+    | ({
+        relationTo: 'analysts';
+        value: string | Analyst;
+      } | null)
+    | ({
+        relationTo: 'chiefs';
+        value: string | Chief;
+      } | null)
+    | ({
+        relationTo: 'customers';
+        value: string | Customer;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews".
  */
 export interface Review {
@@ -1311,6 +1381,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tickets';
         value: string | Ticket;
+      } | null)
+    | ({
+        relationTo: 'ticket-reports';
+        value: string | TicketReport;
       } | null)
     | ({
         relationTo: 'reviews';
@@ -1628,6 +1702,29 @@ export interface TicketsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-reports_select".
+ */
+export interface TicketReportsSelect<T extends boolean = true> {
+  ticket?: T;
+  ticketCode?: T;
+  customer?: T;
+  client?: T;
+  analyst?: T;
+  analystName?: T;
+  title?: T;
+  requester?: T;
+  department?: T;
+  priority?: T;
+  description?: T;
+  resolution?: T;
+  resolvedAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
@@ -1748,6 +1845,7 @@ export interface ChiefsSelect<T extends boolean = true> {
 export interface CustomersSelect<T extends boolean = true> {
   name?: T;
   reportEmail?: T;
+  whatsapp?: T;
   role?: T;
   client?: T;
   ticketPrefix?: T;
@@ -1886,6 +1984,7 @@ export interface CollectionQueryWidget {
       | 'tags'
       | 'clients'
       | 'tickets'
+      | 'ticket-reports'
       | 'reviews'
       | 'time-punches'
       | 'presence-logs'
@@ -1921,6 +2020,7 @@ export interface ActivityWidget {
           | 'tags'
           | 'clients'
           | 'tickets'
+          | 'ticket-reports'
           | 'reviews'
           | 'time-punches'
           | 'presence-logs'

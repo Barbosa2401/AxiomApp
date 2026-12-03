@@ -1,7 +1,7 @@
 import { getAppUser } from "@/lib/app-auth"
 import { getPayloadClient } from "@/lib/payload"
 import { dateKey, timeLabel, workedMinutes } from "@/lib/ponto"
-import HelpDesk, { ChiefApp, Login, type ApprovalEntry, type RankingEntry, type Analyst, type Client, type MonthlyStats, type PontoData, type ReviewsSummary, type Ticket } from "@/components/HelpDesk"
+import HelpDesk, { ChiefApp, Login, type ApprovalEntry, type RankingEntry, type Analyst, type Client, type CustomerReport, type MonthlyStats, type PontoData, type ReviewsSummary, type Ticket } from "@/components/HelpDesk"
 
 export const dynamic = "force-dynamic"
 
@@ -120,6 +120,38 @@ export default async function HomePage() {
     tickets: byClient.get(String(c.id)) ?? [],
   }))
 
+  let customerReports: CustomerReport[] = []
+  if (user.role === "cliente") {
+    const reportsRes = await payload.find({
+      collection: "ticket-reports",
+      user,
+      overrideAccess: false,
+      limit: 500,
+      sort: "-createdAt",
+      depth: 0,
+      pagination: false,
+    })
+    const reportDate = (iso: string) =>
+      new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        dateStyle: "short",
+        timeStyle: "short",
+      }).format(new Date(iso))
+    customerReports = reportsRes.docs.map((report) => ({
+      id: String(report.id),
+      ticketCode: report.ticketCode,
+      title: report.title,
+      requester: report.requester ?? "",
+      department: report.department ?? "",
+      priority: report.priority,
+      description: report.description ?? "",
+      resolution: report.resolution,
+      analystName: report.analystName,
+      resolvedAt: reportDate(report.resolvedAt),
+      createdAt: reportDate(report.createdAt),
+    }))
+  }
+
   // Tickets opened by this customer in the current calendar month (America/Sao_Paulo);
   // the count resets by itself when the month changes.
   const monthKey = (d: Date) =>
@@ -227,7 +259,7 @@ export default async function HomePage() {
 
   return (
     <main className="mx-auto h-dvh max-w-[430px] overflow-hidden">
-      <HelpDesk ponto={ponto} userId={String(user.id)} reviews={reviews} monthly={monthly} role={user.role === "analista" ? "analista" : "cliente"} userName={user.name || user.email} clients={clients} analysts={user.role === "cliente" ? analysts : []} />
+      <HelpDesk ponto={ponto} userId={String(user.id)} reviews={reviews} monthly={monthly} role={user.role === "analista" ? "analista" : "cliente"} userName={user.name || user.email} clients={clients} analysts={user.role === "cliente" ? analysts : []} customerReports={customerReports} />
     </main>
   )
 }

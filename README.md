@@ -5,7 +5,7 @@ App mobile (PWA) para gestão de chamados de T.I. Três perfis de acesso, cada u
 | Perfil | Quem é | O que faz |
 | --- | --- | --- |
 | **Colaborador** (`customers`) | Funcionário de uma empresa cliente | Abre chamados, escolhe o analista, acompanha só os próprios chamados, avalia o atendimento |
-| **Analista** (`analysts`) | Equipe de T.I. | Dashboard, fila por cliente e departamento, atende chamados, bate ponto, relatório por e-mail, vê as próprias avaliações |
+| **Analista** (`analysts`) | Equipe de T.I. | Dashboard, fila por cliente e departamento, atende chamados, bate ponto, registra relatório e o compartilha pelo WhatsApp, vê as próprias avaliações |
 | **Chefe** (`chiefs`) | Gestão | Ranking de analistas, análise de horários (ponto x status online), aprovação de batidas incluídas |
 
 Cada perfil é uma tabela separada no banco, com login próprio e dados privados entre si.
@@ -14,7 +14,7 @@ Cada perfil é uma tabela separada no banco, com login próprio e dados privados
 
 - **Next.js 16** (App Router) + **React 19** + **Tailwind CSS v4**
 - **Payload CMS 4** (banco de dados, autenticação, painel `/admin`) via `@payloadcms/figma` (gerenciado pelo Figma Make)
-- **Resend** para o envio de e-mails (código de redefinição de senha e relatório do chamado)
+- **Resend** para o envio do código de redefinição de senha
 - **PWA**: manifesto, ícones e service worker (instalável no celular)
 
 ## Estrutura
@@ -31,10 +31,10 @@ src/
       app-avaliacoes               Avaliações pendentes e envio
       app-ponto, app-presenca      Bater ponto, incluir batida, status online/offline/break
       app-gestao[/aprovar]         Análise de horários e aprovação (chefe)
-      app-relatorio                Relatório do chamado por e-mail (analista)
+      app-relatorio                Registra relatório e prepara mensagem do WhatsApp (analista)
     (payload)/                     Painel /admin e API do Payload (gerenciado)
   collections/                     Analysts, Chiefs, Customers, Clients, Tickets,
-                                   Reviews, TimePunches, PresenceLogs, PasswordResets
+                                   TicketReports, Reviews, TimePunches, PresenceLogs, PasswordResets
   access/app.ts                    Regras de acesso entre os perfis
   lib/                             app-auth, password-reset, email, ponto, gestao
   components/                      HelpDesk.tsx (telas), PwaRegister.tsx
@@ -55,7 +55,7 @@ public/                            Ícones do PWA e service worker (sw.js)
 
 **Chefe.** Ranking por avaliações do analista (5★ +2, 4★ +1, 3★ 0, 2★ −1, 1★ −2; desempate por média e chamados atendidos); aba Horários compara o ponto batido com o tempo online/break/offline e aponta divergências; aba Aprovações decide as batidas incluídas.
 
-**Relatório.** O analista escolhe o cliente e digita o número do chamado (qualquer status), escreve o que foi feito e envia por e-mail ao colaborador que abriu o chamado, com os dados do chamado, o nome do analista e a observação. Cada colaborador pode ter um `reportEmail` pessoal separado do e-mail de login; quando ele não está preenchido, o envio usa o próprio e-mail de login. Se o provedor bloquear o envio automático, o sistema oferece um link `mailto:` com destinatário, assunto e relatório preenchidos para o analista concluir no aplicativo de e-mail.
+**Relatório.** O analista escolhe um chamado resolvido e registra o que foi feito. O servidor cria um relatório permanente com os dados finais do chamado e devolve um link `wa.me` com o WhatsApp do colaborador e a mensagem preenchida; o analista confirma o envio no WhatsApp. O mesmo relatório aparece na área **Relatórios** do perfil do colaborador que abriu o chamado. Cada chamado possui no máximo um relatório e somente o analista responsável pode criá-lo.
 
 ## Segurança
 
@@ -67,7 +67,7 @@ public/                            Ícones do PWA e service worker (sw.js)
 
 | Variável | Uso |
 | --- | --- |
-| `RESEND_API_KEY` | Envio de e-mails (obrigatória para "Esqueci minha senha" e relatório) |
+| `RESEND_API_KEY` | Envio do código de recuperação em "Esqueci minha senha" |
 
 As variáveis do banco e da plataforma (`FIGMA_*` e as do Payload) são injetadas pelo Figma Make e não devem ser definidas manualmente. Nenhum segredo é versionado (`.env*` está no `.gitignore`).
 
