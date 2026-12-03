@@ -56,12 +56,19 @@ ${t.description ? `<h3 style="margin:18px 0 6px">Descrição do chamado</h3><p s
 <h3 style="margin:18px 0 6px">O que foi feito</h3>
 <p style="white-space:pre-wrap;margin:0">${escapeHtml(observation)}</p></div>`
   const text = `Relatório do chamado ${t.code ?? code}\nEnviado por ${analystName}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${t.description ? `Descrição: ${t.description}\n\n` : ''}O que foi feito:\n${observation}`
+  const fallbackUrl = `mailto:${recipientEmail}?subject=${encodeURIComponent(`Relatório do chamado ${t.code ?? code}`)}&body=${encodeURIComponent(text)}`
 
   try {
     await sendEmail({ to: recipientEmail, subject: `Relatório do chamado ${t.code ?? code}`, html, text })
   } catch (e) {
     console.error('ticket report e-mail failed', e instanceof Error ? e.message : e)
-    return Response.json({ error: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.' }, { status: 502 })
+    return Response.json(
+      {
+        error: 'O envio automático está indisponível. Abra seu aplicativo de e-mail para concluir o envio.',
+        fallbackUrl,
+      },
+      { status: 503 },
+    )
   }
   return Response.json({ ok: true })
 }

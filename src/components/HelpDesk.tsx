@@ -830,6 +830,7 @@ function Relatorios() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [fallbackUrl, setFallbackUrl] = useState("");
   const field = { background: "#141720", border: "1px solid #252a3a", color: "#e2e8f0", fontFamily: "var(--font-sans)" };
 
   const company = CLIENTS.find((c) => c.id === cliente);
@@ -844,6 +845,7 @@ function Relatorios() {
     setSending(true);
     setError("");
     setSent(false);
+    setFallbackUrl("");
     try {
       const res = await fetch("/app-relatorio", {
         method: "POST",
@@ -851,7 +853,10 @@ function Relatorios() {
         body: JSON.stringify({ code: ticket.code, observation: obs }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) setError(d.error ?? "Não foi possível enviar.");
+      if (!res.ok) {
+        setError(d.error ?? "Não foi possível enviar.");
+        if (typeof d.fallbackUrl === "string" && d.fallbackUrl.startsWith("mailto:")) setFallbackUrl(d.fallbackUrl);
+      }
       else { setSent(true); setObs(""); }
     } catch {
       setError("Falha de conexão. Tente novamente.");
@@ -868,7 +873,7 @@ function Relatorios() {
       <div className="px-4 space-y-4 pb-8">
         <div>
           <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Cliente</label>
-          <select value={cliente} onChange={(e) => { setCliente(e.target.value); setSent(false); setError(""); }}
+          <select value={cliente} onChange={(e) => { setCliente(e.target.value); setSent(false); setError(""); setFallbackUrl(""); }}
             className="w-full text-sm px-3 py-3 rounded-xl outline-none"
             style={{ ...field, color: cliente ? "#e2e8f0" : "#475569" }}>
             <option value="">Selecionar cliente...</option>
@@ -877,7 +882,7 @@ function Relatorios() {
         </div>
         <div>
           <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Número do chamado</label>
-          <input value={chamado} onChange={(e) => { setChamado(e.target.value.toUpperCase()); setSent(false); setError(""); }} placeholder="Ex.: A0000-0001"
+          <input value={chamado} onChange={(e) => { setChamado(e.target.value.toUpperCase()); setSent(false); setError(""); setFallbackUrl(""); }} placeholder="Ex.: A0000-0001"
             autoCapitalize="characters" maxLength={20}
             className="w-full text-sm px-3 py-3 rounded-xl outline-none"
             style={{ ...field, fontFamily: "var(--font-mono)" }} />
@@ -928,6 +933,17 @@ function Relatorios() {
             </div>
 
             {error && <p className="text-sm" style={{ color: "#f87171" }} role="alert">{error}</p>}
+            {fallbackUrl && (
+              <div className="rounded-2xl p-4" style={{ background: "#3b82f615", border: "1px solid #3b82f640" }}>
+                <p className="text-xs mb-3" style={{ color: "#94a3b8" }}>
+                  O relatório já está preenchido. Confirme o envio no aplicativo de e-mail.
+                </p>
+                <a href={fallbackUrl} className="block w-full py-3 rounded-xl text-center text-sm text-white"
+                  style={{ background: "#2563eb", fontWeight: 700 }}>
+                  Abrir aplicativo de e-mail
+                </a>
+              </div>
+            )}
             {sent && <p className="text-sm" style={{ color: "#4ade80" }} role="status">Relatório enviado por e-mail.</p>}
 
             <button onClick={enviar} disabled={sending || !obs.trim()} className="w-full py-4 rounded-2xl text-white text-base"
