@@ -5,7 +5,7 @@ import { isCmsAdmin, readSelf, updateSelf } from '@/access/app'
 export const Customers: CollectionConfig = {
   slug: 'customers',
   labels: { singular: 'Colaborador', plural: 'Colaboradores' },
-  admin: { useAsTitle: 'email', defaultColumns: ['email', 'name', 'client', 'ticketPrefix'], group: 'Contas do app' },
+  admin: { useAsTitle: 'email', defaultColumns: ['email', 'reportEmail', 'name', 'client', 'ticketPrefix'], group: 'Contas do app' },
   auth: true,
   access: {
     read: readSelf('customers'),
@@ -36,6 +36,13 @@ export const Customers: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', label: 'Nome', access: { update: ({ req }) => isCmsAdmin(req) } },
+    {
+      name: 'reportEmail',
+      type: 'email',
+      label: 'E-mail pessoal para relatórios',
+      access: { update: ({ req }) => isCmsAdmin(req) },
+      admin: { description: 'Recebe os relatórios dos chamados. Se estiver vazio, será usado o e-mail de login.' },
+    },
     {
       name: 'role',
       type: 'select',

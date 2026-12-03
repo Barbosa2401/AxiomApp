@@ -55,7 +55,7 @@ public/                            Ícones do PWA e service worker (sw.js)
 
 **Chefe.** Ranking por avaliações do analista (5★ +2, 4★ +1, 3★ 0, 2★ −1, 1★ −2; desempate por média e chamados atendidos); aba Horários compara o ponto batido com o tempo online/break/offline e aponta divergências; aba Aprovações decide as batidas incluídas.
 
-**Relatório.** O analista escolhe o cliente e digita o número do chamado (qualquer status), escreve o que foi feito e envia por e-mail ao colaborador que abriu o chamado, com os dados do chamado, o nome do analista e a observação.
+**Relatório.** O analista escolhe o cliente e digita o número do chamado (qualquer status), escreve o que foi feito e envia por e-mail ao colaborador que abriu o chamado, com os dados do chamado, o nome do analista e a observação. Cada colaborador pode ter um `reportEmail` pessoal separado do e-mail de login; quando ele não está preenchido, o envio usa o próprio e-mail de login.
 
 ## Segurança
 

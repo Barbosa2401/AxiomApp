@@ -624,6 +624,10 @@ export interface Chief {
 export interface Customer {
   id: string;
   name?: string | null;
+  /**
+   * Recebe os relatórios dos chamados. Se estiver vazio, será usado o e-mail de login.
+   */
+  reportEmail?: string | null;
   role?: 'cliente' | null;
   client: string | Client;
   /**
@@ -1743,6 +1747,7 @@ export interface ChiefsSelect<T extends boolean = true> {
  */
 export interface CustomersSelect<T extends boolean = true> {
   name?: T;
+  reportEmail?: T;
   role?: T;
   client?: T;
   ticketPrefix?: T;

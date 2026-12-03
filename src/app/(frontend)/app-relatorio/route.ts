@@ -30,7 +30,8 @@ export async function POST(request: Request) {
     payload.findByID({ collection: 'customers', id: idOf(t.openedBy), depth: 0, overrideAccess: true }).catch(() => null),
     payload.findByID({ collection: 'clients', id: idOf(t.client), depth: 0, overrideAccess: true }).catch(() => null),
   ])
-  if (!opener?.email) return Response.json({ error: 'Colaborador sem e-mail cadastrado.' }, { status: 400 })
+  const recipientEmail = opener?.reportEmail || opener?.email
+  if (!recipientEmail) return Response.json({ error: 'Colaborador sem e-mail cadastrado.' }, { status: 400 })
 
   const analystName = user.name || user.email
   const rows: [string, string][] = [
@@ -57,7 +58,7 @@ ${t.description ? `<h3 style="margin:18px 0 6px">Descrição do chamado</h3><p s
   const text = `Relatório do chamado ${t.code ?? code}\nEnviado por ${analystName}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${t.description ? `Descrição: ${t.description}\n\n` : ''}O que foi feito:\n${observation}`
 
   try {
-    await sendEmail({ to: opener.email, subject: `Relatório do chamado ${t.code ?? code}`, html, text })
+    await sendEmail({ to: recipientEmail, subject: `Relatório do chamado ${t.code ?? code}`, html, text })
   } catch (e) {
     console.error('ticket report e-mail failed', e instanceof Error ? e.message : e)
     return Response.json({ error: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.' }, { status: 502 })
