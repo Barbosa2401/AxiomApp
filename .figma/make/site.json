@@ -1,0 +1,17 @@
+{
+  "title": "AXIOM APP",
+  "description": "Gerencie demandas de TI com prioridade e acompanhe relatórios técnicos em PDF pelo Axiom. Mais agilidade e transparência entre clientes e analistas.",
+  "robots": {
+    "index": false
+  },
+  "icons": {
+    "icon": "/.figma/make/favicon.png"
+  },
+  "openGraph": {
+    "image": "/.figma/make/social-image.png"
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
