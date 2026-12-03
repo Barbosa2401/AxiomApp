@@ -55,7 +55,7 @@ public/                            Ícones do PWA e service worker (sw.js)
 
 **Chefe.** Ranking por avaliações do analista (5★ +2, 4★ +1, 3★ 0, 2★ −1, 1★ −2; desempate por média e chamados atendidos); aba Horários compara o ponto batido com o tempo online/break/offline e aponta divergências; aba Aprovações decide as batidas incluídas.
 
-**Relatório.** O analista escolhe um chamado resolvido e registra o que foi feito. O servidor cria um relatório permanente com os dados finais do chamado e devolve um link `wa.me` com o WhatsApp do colaborador e a mensagem preenchida; o analista confirma o envio no WhatsApp. O mesmo relatório aparece na área **Relatórios** do perfil do colaborador que abriu o chamado. Cada chamado possui no máximo um relatório e somente o analista responsável pode criá-lo.
+**Relatório.** O analista escolhe um chamado resolvido e registra o que foi feito. O servidor cria um relatório permanente com os dados finais do chamado e prepara uma mensagem para o WhatsApp do colaborador. Após salvar, o analista usa o botão **Abrir WhatsApp**, que abre o compartilhamento em outra janela sem sair do PWA, e confirma o envio no WhatsApp. O mesmo relatório aparece na área **Relatórios** do perfil do colaborador que abriu o chamado. Cada chamado possui no máximo um relatório e somente o analista responsável pode criá-lo.
 
 ## Segurança
 

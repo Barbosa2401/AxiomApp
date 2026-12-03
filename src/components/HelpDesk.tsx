@@ -843,6 +843,7 @@ function Relatorios() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const field = { background: "#141720", border: "1px solid #252a3a", color: "#e2e8f0", fontFamily: "var(--font-sans)" };
 
   const company = CLIENTS.find((c) => c.id === cliente);
@@ -857,6 +858,7 @@ function Relatorios() {
     setSending(true);
     setError("");
     setSent(false);
+    setWhatsappUrl("");
     try {
       const res = await fetch("/app-relatorio", {
         method: "POST",
@@ -870,8 +872,8 @@ function Relatorios() {
         setSent(true);
         setObs("");
         if (typeof d.warning === "string" && d.warning) setError(d.warning);
-        if (typeof d.whatsappUrl === "string" && d.whatsappUrl.startsWith("https://wa.me/")) {
-          window.location.assign(d.whatsappUrl);
+        if (typeof d.whatsappUrl === "string" && d.whatsappUrl.startsWith("https://api.whatsapp.com/send?")) {
+          setWhatsappUrl(d.whatsappUrl);
         }
       }
     } catch {
@@ -889,7 +891,7 @@ function Relatorios() {
       <div className="px-4 space-y-4 pb-8">
         <div>
           <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Cliente</label>
-          <select value={cliente} onChange={(e) => { setCliente(e.target.value); setSent(false); setError(""); }}
+          <select value={cliente} onChange={(e) => { setCliente(e.target.value); setSent(false); setError(""); setWhatsappUrl(""); }}
             className="w-full text-sm px-3 py-3 rounded-xl outline-none"
             style={{ ...field, color: cliente ? "#e2e8f0" : "#475569" }}>
             <option value="">Selecionar cliente...</option>
@@ -898,7 +900,7 @@ function Relatorios() {
         </div>
         <div>
           <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Número do chamado</label>
-          <input value={chamado} onChange={(e) => { setChamado(e.target.value.toUpperCase()); setSent(false); setError(""); }} placeholder="Ex.: A0000-0001"
+          <input value={chamado} onChange={(e) => { setChamado(e.target.value.toUpperCase()); setSent(false); setError(""); setWhatsappUrl(""); }} placeholder="Ex.: A0000-0001"
             autoCapitalize="characters" maxLength={20}
             className="w-full text-sm px-3 py-3 rounded-xl outline-none"
             style={{ ...field, fontFamily: "var(--font-mono)" }} />
@@ -947,7 +949,7 @@ function Relatorios() {
 
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: "#64748b" }}>Observação (o que foi feito)</label>
-              <textarea value={obs} onChange={(e) => { setObs(e.target.value); setSent(false); }} rows={5} maxLength={3000}
+              <textarea value={obs} onChange={(e) => { setObs(e.target.value); setSent(false); setWhatsappUrl(""); }} rows={5} maxLength={3000}
                 placeholder="Descreva o que foi feito neste chamado..."
                 className="w-full text-sm px-3 py-3 rounded-xl outline-none resize-none" style={field} />
             </div>
@@ -957,8 +959,18 @@ function Relatorios() {
 
             <button onClick={enviar} disabled={sending || !obs.trim()}
               className="w-full rounded-2xl bg-gradient-to-br from-green-500 to-green-600 py-4 text-base font-bold text-white disabled:opacity-50">
-              {sending ? "Salvando..." : "Salvar e abrir WhatsApp"}
+              {sending ? "Salvando..." : "Salvar relatório"}
             </button>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center rounded-2xl border border-green-500/40 bg-green-500/10 py-4 text-base font-bold text-green-400"
+              >
+                Abrir WhatsApp
+              </a>
+            )}
           </>
         )}
       </div>

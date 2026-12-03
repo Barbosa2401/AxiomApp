@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   ]
   const text = `*Relatório do chamado ${report.ticketCode}*\n\n${rows.map(([k, v]) => `*${k}:* ${v}`).join('\n')}\n\n${report.description ? `*Descrição do chamado:*\n${report.description}\n\n` : ''}*O que foi feito:*\n${report.resolution}`
   const phone = opener?.whatsapp?.replace(/\D/g, '') ?? ''
-  const whatsappUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : null
+  const whatsappUrl = phone ? `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}` : null
 
   return Response.json({
     ok: true,
